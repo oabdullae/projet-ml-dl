@@ -1,0 +1,49 @@
+\newpage
+% \thispagestyle{empty}
+
+% ===== AJOUTER DANS LA TABLE DES MATIÈRES =====
+\addcontentsline{toc}{section}{Introduction Générale}
+
+\begin{center}
+    \vspace*{2cm}
+    {\Huge \textbf{Introduction Générale}}
+    \vspace{1cm}
+\end{center}
+
+Dans ce projet on travaille sur un problème de classification avec un dataset de pare-feu.
+Le fichier s'appelle \texttt{log2.csv} et il vient du site UCI (Internet Firewall Data).
+Chaque ligne du fichier correspond à une connexion qui passe par le pare-feu, et il faut
+prédire ce que le pare-feu a décidé de faire. La colonne à prédire s'appelle \texttt{Action}
+et elle peut prendre quatre valeurs : \texttt{allow}, \texttt{deny}, \texttt{drop} et
+\texttt{reset-both}.
+
+Pourquoi c'est intéressant : dans la sécurité des systèmes d'information, un pare-feu
+garde des traces de tout le trafic. Si on arrive à comprendre et à prédire ces décisions
+avec des modèles de machine learning, on peut aider à détecter des comportements bizarres
+ou vérifier que les règles de sécurité sont bien appliquées. C'est aussi un bon exemple
+pour comparer plusieurs algorithmes sur un vrai jeu de données, pas un petit dataset
+propre comme Iris qu'on a vu dans les TPs.
+
+Le travail demandé dans le sujet est assez large. Il faut d'abord explorer les données
+et faire un programme Python avec l'EDA et le preprocessing. Ensuite il faut tester
+plusieurs solutions : KNN, Naive Bayes, Decision Tree, SVM, MLP, mais aussi du clustering
+avec KMeans et clustering hiérarchique. Pour le clustering, le sujet dit de l'utiliser
+même si la tâche de base est prédictive, et surtout de ne pas donner la colonne
+\texttt{Action} au moment de construire les clusters. Après on fait une analyse des erreurs
+pour les modèles supervisés et pour les modèles non supervisés, et on compare tous les
+résultats dans un même tableau.
+
+% On est cinq dans l'équipe (CSCMC) et on a réparti le travail de façon à peu près égale.
+% Moi (Membre 1) je m'occupe des données : charger le CSV, faire l'audit et l'EDA, préparer
+% le split commun et la standardisation, et écrire l'introduction ainsi que le chapitre
+% Données. Les autres membres prennent les algorithmes : M2 pour Naive Bayes et Decision
+% Tree avec l'état de l'art, M3 pour KNN et SVM, M4 pour le MLP et le tableau de résultats
+% final, et M5 pour le clustering et la discussion des erreurs. Le point important c'est
+% qu'on utilise tous le même split avec la même graine, sinon les résultats ne sont pas
+% comparables du tout.
+
+En résumé, l'objectif de ce projet n'est pas seulement d'obtenir le meilleur score,
+mais de suivre une démarche complète et propre : données explorées, préprocessing sans
+fuite, sept algorithmes entraînés et réglés, erreurs analysées et résultats comparés de
+façon honnête. Les sections qui suivent présentent d'abord les données, puis les modèles,
+les résultats et enfin une conclusion générale.

@@ -1,0 +1,226 @@
+\noindent
+{\Large \textbf{Chapitre II : }}
+
+\vspace{0.5cm}
+
+\noindent
+{\Large \textbf{Données}}
+
+\vspace{1cm}
+
+% ===================================================================
+% SOMMAIRE DU CHAPITRE 1
+% ===================================================================
+
+\begin{center}
+    \textbf{Outline}
+
+    \vspace{0.1cm}
+    \rule{\linewidth}{0.5pt}
+
+    \begin{enumerate}[label=\textbf{\arabic*}.]
+        \item \textbf{}
+        \begin{enumerate}[label=\arabic*.,leftmargin=2em]
+            \item 
+            \item 
+            \item 
+        \end{enumerate}
+
+        \item \textbf{}
+        \begin{enumerate}[label=\arabic*.,leftmargin=2em]
+            \item 
+            \item 
+            \item 
+            \item 
+        \end{enumerate}
+
+        \item \textbf{}
+        \begin{enumerate}[label=\arabic*.,leftmargin=2em]
+            \item 
+            \item 
+            \item 
+        \end{enumerate}
+
+        \item \textbf{}
+        \begin{enumerate}[label=\arabic*.,leftmargin=2em]
+            \item 
+            \item 
+            \item 
+            \item 
+        \end{enumerate}
+    \end{enumerate}
+
+    \rule{\linewidth}{0.5pt}
+\end{center}
+
+\newpage
+
+\section{Données}
+
+% ===================================================================
+% 0 INTRODUCTION DU CHAPITRE
+% ===================================================================
+
+\subsection*{\textit{Introduction:}}
+\addcontentsline{toc}{subsection}{Introduction}
+\begin{itshape}
+\noindent
+Avant d'entraîner n'importe quel modèle, il faut regarder ce qu'il y a vraiment dans le
+fichier. Cette partie sert à présenter la source du dataset, les colonnes, les problèmes
+qu'on a trouvés pendant l'exploration, et les choix de preprocessing que toute l'équipe
+va utiliser.
+\end{itshape}
+
+\subsection{Source et description du dataset}
+
+Le dataset utilisé est \textit{Internet Firewall Data}, disponible sur le dépôt UCI
+Machine Learning Repository. Le fichier local est \texttt{log2.csv}. Il contient
+65\,532 lignes et 12 colonnes. Onze colonnes sont des variables numériques et la
+douzième, \texttt{Action}, est la variable cible (une chaîne de caractères). Il n'y a
+pas de colonne d'index ou de texte libre à part la cible.
+
+Les variables sont : \texttt{Source Port}, \texttt{Destination Port},
+\texttt{NAT Source Port}, \texttt{NAT Destination Port}, \texttt{Bytes},
+\texttt{Bytes Sent}, \texttt{Bytes Received}, \texttt{Packets},
+\texttt{Elapsed Time (sec)}, \texttt{pkts\_sent}, \texttt{pkts\_received} et
+\texttt{Action}. Un point à noter tout de suite : les quatre colonnes de ports ne sont
+pas des grandeurs qu'on peut additionner ou comparer en taille. Ce sont des identifiants
+de ports (par exemple 80 ou 443), donc leur valeur numérique n'a pas de sens de
+« plus grand / plus petit » pour la décision du pare-feu. On les garde quand même comme
+features, mais il ne faut pas conclure qu'un port plus grand veut dire quelque chose.
+
+La cible \texttt{Action} a quatre classes. Le compte précis est donné dans le
+tableau~\ref{tab:classes}.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{lrr}
+\hline
+\texttt{Action} & Nombre de lignes & Pourcentage (environ) \\
+\hline
+\texttt{allow}       & 37\,640 & 57,4 \% \\
+\texttt{deny}        & 14\,987 & 22,9 \% \\
+\texttt{drop}        & 12\,851 & 19,6 \% \\
+\texttt{reset-both}  & 54      & 0,08 \% \\
+\hline
+Total & 65\,532 & 100 \% \\
+\hline
+\end{tabular}
+\caption{Répartition des quatre classes de la variable cible \texttt{Action}.}
+\label{tab:classes}
+\end{table}
+
+\subsection{Exploration (EDA) et problèmes trouvés}
+
+Le premier audit montre qu'il n'y a \textbf{aucune valeur manquante} dans le fichier
+(\texttt{df.isna().sum()} donne 0 partout). Il n'y a donc rien à imputer ni à supprimer
+pour cette raison. Par contre il y a \textbf{8\,362 lignes en double}, soit environ
+12,8 \% du dataset. On a gardé ces doublons dans la version actuelle du notebook et on
+l'a noté comme limite : ce sont peut-être de vraies connexions identiques qui se
+répètent, et si on les enlève il faut le faire avant le split pour que tout le monde
+travaille sur le même fichier. Cette décision est à fixer ensemble au début.
+
+La figure~\ref{fig:classes} montre le déséquilibre des classes. La classe
+\texttt{allow} est majoritaire et \texttt{reset-both} est presque inexistante avec
+seulement 54 exemples. Ça veut dire qu'un modèle qui prédit toujours \texttt{allow}
+aurait déjà une accuracy autour de 57 \% sans rien apprendre. Pour cette raison on ne
+va pas se baser seulement sur l'accuracy : la métrique principale sera le
+\textbf{Macro-F1}, avec aussi la précision, le rappel et la matrice de confusion.
+La classe \texttt{reset-both} n'est pas supprimée, mais on garde en tête dans la
+discussion que son score sera sûrement faible ou instable.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/classe-action.png}
+\caption{Répartition des classes de \texttt{Action} (bar chart).}
+\label{fig:classes}
+\end{figure}
+
+Les statistiques descriptives (\texttt{df.describe()}) et les histogrammes de la
+figure~\ref{fig:hist} montrent que plusieurs colonnes sont très décalées vers la droite.
+Les colonnes \texttt{Bytes}, \texttt{Bytes Sent}, \texttt{Bytes Received},
+\texttt{Packets}, \texttt{Elapsed Time (sec)}, \texttt{pkts\_sent} et
+\texttt{pkts\_received} ont une moyenne beaucoup plus grande que leur médiane, avec
+une longue queue et beaucoup de valeurs extrêmes dans les boxplots
+(figure~\ref{fig:box}). Pour les trois colonnes de bytes, on voit aussi que
+\texttt{Bytes = Bytes Sent + Bytes Received}, ce qui apparaît très clairement dans la
+matrice de corrélation (figure~\ref{fig:corr}). Il y a donc de la redondance entre ces
+variables, mais on ne supprime aucune colonne pour garder le dataset d'origine.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/histogrammes.png}
+\caption{Histogrammes des variables numériques les plus asymétriques.}
+\label{fig:hist}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{figures/boxplots.png}
+\caption{Boxplots des mêmes variables : boîtes proches de zéro et nombreux outliers.}
+\label{fig:box}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/correlation.png}
+\caption{Matrice de corrélation des variables numériques.}
+\label{fig:corr}
+\end{figure}
+
+On a aussi regardé les moyennes par classe avec \texttt{groupby('Action').mean()} et un
+\texttt{crosstab} entre \texttt{Action} et \texttt{Bytes > 0}. Les moyennes sont
+différentes selon la décision du pare-feu, donc les features apportent bien de
+l'information. Par contre le test \texttt{Bytes > 0} est vrai pour presque toutes les
+lignes dans toutes les classes, donc ce seul critère ne suffit pas à séparer les actions.
+Le nuage de points \texttt{Bytes} contre \texttt{Packets} en échelle log
+(figure~\ref{fig:scatter}) montre que les deux variables sont liées, mais que les
+quatre classes se mélangent : il faut plusieurs variables et un modèle pour décider.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{figures/scatter.png}
+\caption{Nuage de points \texttt{Bytes} vs \texttt{Packets} en échelle log, coloré par \texttt{Action}.}
+\label{fig:scatter}
+\end{figure}
+
+\subsection{Preprocessing des données}
+
+Pour que les résultats soient comparables, on a défini une seule procédure commune de préparation des données. D'abord on sépare la cible : \texttt{y = df['Action']} et \texttt{X = df.drop(columns=['Action'])}. Ensuite on fait un split 80,\% / 20,\% avec \texttt{train\_test\_split(X, y, test\_size=0.2, stratify=y, random\_state=42)}. Le \texttt{stratify=y} sert à garder à peu près les mêmes proportions de chaque classe dans le train et dans le test, ce qui est important à cause de \texttt{reset-both}. Le \texttt{random\_state=42} fixe la graine : comme ça le split est toujours le même quand on relance le code, et on utilise exactement les mêmes lignes d'entraînement et de test pour tous les modèles.
+
+Pour la standardisation on utilise \texttt{StandardScaler}. Le point important c'est de faire \texttt{fit\_transform} seulement sur \texttt{X\_train}, puis \texttt{transform} sur \texttt{X\_test}. Si on fit le scaler sur toute la table avant le split, les statistiques du test fuient dans le train et l'évaluation n'est plus honnête. Les données standardisées servent pour KNN, SVM, MLP et KMeans ; Naive Bayes et Decision Tree peuvent utiliser les données non standardisées, avec éventuellement une variante \texttt{log1p} pour Naive Bayes. Pour le clustering, on part de \texttt{X\_cluster = X} (donc sans \texttt{Action}) ou de sa version standardisée : la colonne cible n'est jamais donnée au modèle pendant le fit, elle sert seulement après pour mesurer la qualité des clusters avec ARI, homogénéité ou pureté.
+
+\subsection{Sous-échantillonnage : seulement quand c'est nécessaire}
+
+On a décidé de \textbf{ne pas sous-échantillonner globalement} le dataset. Les
+65\,532 lignes tiennent en mémoire et donnent des résultats plus fiables pour l'EDA,
+les arbres, Naive Bayes, KNN, MLP et KMeans. Le sous-échantillonnage est seulement
+prévu dans deux cas où le temps ou la mémoire peuvent poser un problème : le clustering
+hiérarchique avec dendrogramme, parce que la matrice de distances est en $O(n^2)$, et
+l'entraînement de SVM RBF si le jeu complet est trop lent. Dans ces cas-là on utilise
+un sous-échantillon stratifié avec la même graine (\texttt{stratify=y},
+\texttt{random\_state=42}), par exemple 5\,000 à 10\,000 lignes pour le dendrogramme
+et 15\,000 à 20\,000 pour SVM, et on indique toujours la taille $N$ choisie dans le
+code et dans le rapport. Même si SVM est entraîné sur un sous-ensemble de
+\texttt{X\_train}, il est quand même évalué sur \texttt{X\_test} complet, comme tous
+les autres modèles supervisés, pour que la comparaison reste juste.
+
+
+
+% -----------------------------------------------------------------------------
+
+\subsection*{\textit{Conclusion:}}
+\addcontentsline{toc}{subsection}{Conclusion}
+\begin{itshape}
+\noindent
+Le dataset \texttt{log2.csv} est donc propre au sens où il n'y a pas de valeurs
+manquantes et pas de colonnes à convertir, mais il n'est pas facile : les classes sont
+très déséquilibrées, une classe n'a que 54 exemples, il y a des doublons et plusieurs
+variables très asymétriques avec des liens forts entre elles. Le preprocessing retenu
+est volontairement simple : séparer \texttt{Action}, faire un split stratifié 80/20
+avec la graine 42, standardiser sans fuite en ajustant seulement sur le train, et
+préparer des données sans \texttt{Action} pour le clustering. Toute l'équipe repart de
+ces mêmes variables, ce qui permet de comparer les sept algorithmes plus loin de
+façon cohérente.
+\end{itshape}
+
